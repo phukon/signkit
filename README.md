@@ -34,11 +34,17 @@ bun test
 bun start
 ```
 
-Expect **three passing tests**. Type a choice and press Enter at each prompt.
+Expect **three passing tests**. Use **↑ / ↓** or **j / k** to move, or type
+a number to jump to a choice. **Enter** selects it. **Esc** cancels a key
+selection or reset. **q** quits. The status line shows signing and the active
+key. Doctor runs only when you select it.
+
+Reset defaults to **Cancel**. Choose **2 Reset** and press Enter to confirm.
+With piped input the menu accepts one choice per line and `4` resets immediately.
 
 | Choose | Look for |
 |---|---|
-| 4 Reset, then 1 Doctor | `GPG_SIGN_DISABLED` and `SIGNING_KEY_NOT_FOUND` |
+| 4 Reset → 2 Reset, then 1 Doctor | `GPG_SIGN_DISABLED` and `SIGNING_KEY_NOT_FOUND` |
 | 2 Start, then key 1 | Note the expiry date before you select it |
 | 1 Doctor | `No issues detected.` |
 | q | Return to the shell. Your selection persists. |
