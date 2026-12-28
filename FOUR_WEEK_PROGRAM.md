@@ -1,32 +1,55 @@
-# From a first hour to a four-week engineering pilot
+# Four weeks to ship Signkit
 
-**Decision at the end of week 4** — Can the team deliver comparable work
-with less friction while preserving quality, privacy and human review?
+**Each developer owns one copy from the [first hour](README.md) to a release
+candidate.** Each Friday, show a reviewer a working build, an agent suggestion
+you challenged and the evidence behind your decision. Build on that release
+the following week.
 
-**Before kickoff** — The engineering lead selects volunteers, reviewers,
-approved repositories and low-risk tickets. Confirm tool access, data rules
-and escalation contacts. Gather four prior weeks of team-level cycle time,
-review delay, rework, reverts, escaped defects and reported friction.
-Compare work of similar size and type in the same repository.
+## Week 1 · Verify a fix · v0.2.0
 
-| Week | Signkit practice | Apply it at work | Friday evidence |
-|---|---|---|---|
-| **1 · Verify** | Run the [first hour](README.md). Finish the export tests. Independently add case-insensitive email mismatch detection without printing addresses. | Explore an approved service read-only. Verify a call path and submit one small test or documentation PR per pair. | Show a failing test, a fix, a rejected change and a handoff another person can follow. |
-| **2 · Recover** | Use separate worktrees for configuration snapshots and revoked-key checks. Practise undo after a conflicting edit. | Pick a scoped sprint ticket. Challenge a plan, record a checkpoint and deliver a focused, reviewed PR with recovery steps. | Hold a 30-minute diff review. Each pair explains one decision and demonstrates recovery without losing other work. |
-| **3 · Set team rules** | Add CI checks for the build and report schema. Discuss what a minimal activity log could retain, for how long and who could read it. | Run the same task in fresh sessions before and after adding repository instructions. Review permissions separately. | Show one measured difference, revise instructions and verify a test catches an extra report field. |
-| **4 · Own delivery** | Choose simulated SSH support, a config migration or release packaging. Inject an employee field into a test report. Trace the regression, fix or revert, test and hand off the incident. | Deliver an approved feature slice with a human reviewer, release notes and a rollback plan. Keep normal release controls. | Demo the feature and recovery. Review pilot evidence and decide whether to expand, adjust or pause. |
+Follow guided prompts to fix expiry detection. Implement [DEVX-102](tickets/DEVX-102.md)
+with exactly `keyId`, `expiresAt` and diagnostic `status` in `.sandbox/report.json`.
+Use null key fields for a missing key. Add email mismatch detection, a 30-day
+expiry warning and actionable messages.
 
-## Decision criteria
+**Demo** — Show the failing test and fix. Add a fictional recovery field to a
+test key and prove the report stays unchanged. Resume from a fresh agent session.
 
-- **Participation** — Aim for 80% workshop completion and 70% reporting use
-  at least three times weekly. Sample handoffs for 80% successful continuation.
-  Test repository instructions in every pilot repository.
-- **Delivery** — Compare median cycle time and time to first human review
-  with baseline. Look for faster routine work without more rework, slower
-  review or higher revert and escaped-defect rates per deployment.
-- **Guardrails** — Require human review of every production PR. Pause affected
-  work and follow incident procedures for any confirmed sensitive-data exposure.
-  Retain aggregate outcomes only. Avoid individual rankings and raw prompts.
-- **Decision** — Expand only with credible improvement and intact safeguards.
-  Extend observation for small samples or rare defects. Ask the team what
-  created friction before revising the next pilot.
+## Week 2 · Recover safely · v0.5.0
+
+Write your own prompts from tickets. Split sandbox snapshots, preview and undo
+into reviewable changes. Detect revoked keys, simulate SSH signing alongside
+GPG and support multiple profiles. Practise rejecting unrelated edits with Git.
+
+**Demo** — Switch profiles and undo. Repeat with an intervening edit and show
+that rollback preserves it. Run Week 1's regression tests.
+
+## Week 3 · Inspect a real repository · v0.8.0
+
+Write acceptance criteria and repository instructions. Keep simulation as the
+default. Add opt-in, read-only inspection of an approved repository's signing
+settings, policy checks, `signkit doctor --json` and metadata-only history.
+Automate builds, regression tests and privacy checks in CI.
+
+**Demo** — Prove inspection leaves settings untouched. Compare menu and JSON
+findings. Inject an employee field into a report on a test branch and watch CI fail.
+
+## Week 4 · Own the release · v1.0.0-rc.1
+
+Plan independently. Preview repository-local signing changes, require confirmation,
+back up settings and support conflict-aware rollback. Never modify global settings
+or read private keys. Fix the disclosure regression and document the incident.
+Ship a versioned binary with installation, recovery and release notes.
+
+**Demo** — A reviewer follows your instructions in a disposable repository to
+install, diagnose, decline a change, apply it and restore the original settings.
+
+## How we'll judge the pilot
+
+- **Learning.** Target 80% completing the first fix within an hour. Each developer
+  then tackles an unfamiliar approved work ticket without supplied prompts.
+- **Delivery.** Compare team cycle time, review delay, rework and defects with
+  similar tickets from the prior four weeks. Extend observation for small samples.
+- **Readiness.** Require human review, green CI, proven recovery and no unresolved
+  disclosures before a controlled pilot. Defer extra profiles, history or platforms
+  first. Broader rollout needs independent review.
