@@ -1,0 +1,8 @@
+{
+  "name": "signkit",
+  "private": true,
+  "scripts": {
+    "start": "bun src/tui.ts",
+    "build": "bun build src/tui.ts --compile --outfile signkit"
+  }
+}

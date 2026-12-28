@@ -1,0 +1,5 @@
+/.sandbox/
+/signkit
+/signkit.exe
+node_modules/
+/signkit.bundle
