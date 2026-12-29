@@ -12,10 +12,25 @@ cd signkit
 bun start
 bun run build
 ./signkit doctor --repo /path/to/repository
+./signkit
+```
+
+### Interactive mode
+
+Run `./signkit` or `bun start` to keep the menu open. Use `--repo PATH` to work in another repository.
+
+- Use ↑ and ↓ or 1–9 to highlight an action. Press Enter to open it.
+- Scroll results with ↑ and ↓. Enter or Esc returns to the menu.
+- Press Esc to cancel a prompt, ? for help, or q to quit from the menu or results.
+
+Explicit commands run once and exit. Examples below assume `signkit` is on PATH.
+You can also use `./signkit` directly. Optional Linux installation:
+
+```sh
 install -Dm755 ./signkit ~/.local/bin/signkit
 ```
 
-Put ~/.local/bin on PATH. Launch `signkit` and use arrows or numbers, Enter, ? for help, or q to quit. Each command exits after displaying its result. Bash and Fish users can source the matching script in completions/.
+Bash and Fish users can source the matching script in completions/.
 
 ## Investigate first
 

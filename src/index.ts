@@ -33,7 +33,7 @@ const args = process.argv.slice(2);
 let json = args.includes("--json") || args[0] === "report";
 const clean = (s: string) =>
   s.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g, "?");
-function output(data: object, lines: string[], code = 0) {
+function printOutput(data: object, lines: string[], code = 0) {
   console.log(
     json
       ? JSON.stringify({ schemaVersion: 1, ...data })
@@ -45,7 +45,7 @@ function usage(): never {
   throw new TypeError("Invalid arguments. Run signkit --help.");
 }
 async function main() {
-  const { values: v, positionals: p } = parseArgs({
+  const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
     options: {
@@ -60,42 +60,37 @@ async function main() {
       version: { type: "boolean", short: "v" },
     },
   });
-  if (p[0] === "report") json = true;
-  if (v.help || v.version)
-    return output(
-      v.help ? { help } : { version },
-      (v.help ? help : version).split("\n"),
+  if (positionals[0] === "report") json = true;
+  if (values.help || values.version)
+    return printOutput(
+      values.help ? { help } : { version },
+      (values.help ? help : version).split("\n"),
     );
+  if (positionals.length) return execute(positionals, values);
+  if (json || !process.stdin.isTTY || !process.stdout.isTTY)
+    return printOutput({ help }, help.split("\n"));
 
-  if (!p.length) {
-    if (json || !process.stdin.isTTY || !process.stdout.isTTY)
-      return output({ help }, help.split("\n"));
-    const { menu } = await import("./menu");
-    const choice =
-      process.env.TERM === "dumb"
-        ? await ask(
-            "1 Doctor  2 Configuration  3 OpenPGP  4 SSH  5 Setup OpenPGP  6 Setup SSH  7 Undo  8 Verify  q Quit: ",
-          )
-        : await menu(
-            "Signkit " + version,
-            !v["no-color"] && process.env.NO_COLOR === undefined,
-          );
-    if (choice === "?") return output({ help }, help.split("\n"));
-    if (choice === "q" || !choice) return 0;
-    if (choice === "1") p.push("doctor");
-    else if (choice === "2") p.push("config");
-    else if (["3", "4"].includes(choice)) {
-      p.push("keys", "list");
-      v.format = choice === "3" ? "openpgp" : "ssh";
-    } else if (choice === "5" || choice === "6") {
-      p.push("setup");
-      v.format = choice === "5" ? "openpgp" : "ssh";
-    } else if (choice === "7") p.push("undo");
-    else if (choice === "8") p.push("verify");
-    else usage();
-  }
-  const [cmd, action, id] = p;
-  async function ask(prompt: string) {
+  const { menu } = await import("./menu");
+  return menu(
+    "Signkit " + version,
+    clean(values.repo ?? process.cwd()),
+    !values["no-color"] && process.env.NO_COLOR === undefined,
+    help,
+    askLine,
+    async (command, format, ask, display) => {
+      try {
+        return await execute(command, {...values, format: format ?? values.format}, ask,
+          (_, lines, code=0) => { display(lines.map(clean)); return code; });
+      } catch (e) {
+        if(typeof e==='symbol') throw e;
+        const {error,code}=describeError(e);
+        display([clean(error)]);
+        return code;
+      }
+    }
+  );
+
+  async function askLine(prompt: string) {
     if (json || !process.stdin.isTTY || !process.stdout.isTTY)
       throw new Failure(
         "Interactive terminal required. Use --dry-run for previews.",
@@ -106,13 +101,16 @@ async function main() {
     });
     try {
       return (
-        await rl.question(prompt.split("\n").map(clean).join("\n"))
+        await rl.question(prompt)
       ).trim();
     } finally {
       rl.close();
     }
   }
-  const apply =
+  async function execute(p:string[],v:typeof values,read=askLine,output=printOutput){
+    const ask=(prompt:string)=>read(prompt.split("\n").map(clean).join("\n"));
+    const [cmd, action, id] = p;
+    const apply =
     cmd === "setup" ||
     cmd === "undo" ||
     (cmd === "profile" && action === "use");
@@ -298,10 +296,9 @@ async function main() {
     ],
     failure ? 3 : findings.some((f) => f.severity === "error") ? 1 : 0,
   );
+  }
 }
-main()
-  .then((code) => (process.exitCode = code))
-  .catch((e) => {
+function describeError(e:unknown) {
     const usageError =
       e instanceof TypeError &&
       (String("code" in e ? e.code : "").startsWith("ERR_PARSE_ARGS") ||
@@ -309,12 +306,16 @@ main()
     const error =
       e instanceof Failure
         ? e.message
-        : e?.code === "EEXIST"
+        : e instanceof Error && "code" in e && e.code === "EEXIST"
           ? "Lock or profile already exists. No overwrite attempted."
           : usageError
             ? "Invalid arguments. Run signkit --help."
             : "Inspection failed.";
+  return {error,code:usageError?2:3};
+}
+main().then(code => process.exitCode=code).catch(e=>{
+    const {error,code}=describeError(e);
     if (json) console.log(JSON.stringify({ schemaVersion: 1, error }));
     else console.error(error);
-    process.exitCode = usageError ? 2 : 3;
+    process.exitCode = code;
   });
