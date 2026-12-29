@@ -65,31 +65,38 @@ export type Setting = {
   overrides: boolean;
 };
 export type Config = Record<string, Setting>;
-const names = [
-  "commit.gpgsign",
-  "user.signingkey",
-  "user.email",
-  "gpg.format",
-  "gpg.program",
-  "gpg.openpgp.program",
-  "gpg.ssh.program",
-  "gpg.ssh.defaultkeycommand",
-  "gpg.ssh.allowedsignersfile",
+export const configFields = [
+  ["user.name", "User name"],
+  ["user.email", "Git email"],
+  ["user.signingkey", "Signing key"],
+  ["commit.gpgsign", "Sign commits"],
+  ["tag.gpgsign", "Sign tags"],
+  ["gpg.format", "Format"],
+  ["gpg.program", "GPG program"],
+  ["gpg.openpgp.program", "OpenPGP program"],
+  ["gpg.ssh.program", "SSH program"],
+  ["gpg.ssh.allowedsignersfile", "Allowed signers"],
 ];
 
-export async function config(dir: string) {
-  await run("git", ["rev-parse", "--git-dir"], dir).catch(() => {
-    throw new Failure(
-      "Cannot open Git repository. Check Git installation, ownership and --repo.",
-    );
-  });
+const names = [
+  ...configFields.map(([name]) => name),
+  "gpg.ssh.defaultkeycommand",
+];
+
+export async function config(dir: string, file?: string) {
+  if (!file)
+    await run("git", ["rev-parse", "--git-dir"], dir).catch(() => {
+      throw new Failure(
+        "Cannot open Git repository. Check Git installation, ownership and --repo.",
+      );
+    });
   const pattern =
     "^(" + names.map((n) => n.replaceAll(".", "\\.")).join("|") + ")$";
   const { out } = await run(
     "git",
     [
       "config",
-      "--includes",
+      ...(file ? ["--file", file, "--no-includes"] : ["--includes"]),
       "--show-scope",
       "--show-origin",
       "--null",

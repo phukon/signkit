@@ -1,13 +1,13 @@
 import { on } from "node:events";
 import { emitKeypressEvents, type Key } from "node:readline";
 import { stdin, stdout } from "node:process";
-import type { Ask, Choice } from "./manage";
+import { cancel, type Ask, type Choice } from "./manage";
 import type { Finding } from "./doctor";
 import { runNative, type RunNative } from "./native";
 
 const actions = [
   ["Doctor", "Check signing health", ["doctor"]],
-  ["Configuration", "Inspect effective Git settings", ["config"]],
+  ["Configuration", "Edit identity and signing settings", ["config"]],
   ["OpenPGP keys", "List available signing keys", ["keys", "list"], "openpgp"],
   ["SSH keys", "List identities in the agent", ["keys", "list"], "ssh"],
   ["Setup OpenPGP", "Choose a key and review changes", ["setup"], "openpgp"],
@@ -158,6 +158,8 @@ export async function menu(
       scroll = Math.min(limit, Math.max(0, scroll));
       rows.push(
         ...body.slice(scroll, scroll + available).map((line) => {
+          if (heading === "History" && line.startsWith("+")) return paint("32", line);
+          if (heading === "History" && line.startsWith("-")) return paint("31", line);
           if (line.startsWith(" › ")) return paint("1;30;46", line.padEnd(width));
           if (
             heading === "OpenPGP keys" &&
@@ -189,13 +191,23 @@ export async function menu(
         width >= 56
           ? "↑↓ Move   1–9 p g i Jump   Enter Select   ? Help   q Quit"
           : "↑↓ Move  Enter  ? Help  q Quit";
+    else if (page === "choice" && browsing)
+      controls =
+        width >= 56
+          ? "↑↓ Move  Enter Inspect  r Restore before  s Scope  Esc Back"
+          : "Enter Inspect  r Restore  s Scope";
+    else if (page === "choice" && editing)
+      controls =
+        width >= 59
+          ? "↑↓ Enter Edit  r Reset  s Scope  v View  w Save  Esc Back"
+          : "Enter Edit  r Reset  s Scope w Save";
     else if (page === "choice")
       controls =
         confirmation && limit
           ? "↑↓ Review/choose  Enter  Esc Back"
           : "↑↓ Choose  Enter Select  Esc Back";
     else if (page === "busy") controls = "Working…";
-    else if (page === "prompt") controls = "Enter Submit   Esc Back";
+    else if (page === "prompt") controls = "Enter Submit  ^U Clear  Esc Back";
     else if (heading === "Doctor" && report) controls = "f Next steps  ↑↓ Scroll  Esc Back";
     rows.push(rule, controls.slice(0, width));
     const top = Math.max(0, Math.floor((stdout.rows - rows.length) / 2));
@@ -208,8 +220,7 @@ export async function menu(
     keys.return?.();
     keys = on(stdin, "keypress");
   }
-  const cancel = Symbol(),
-    quit = Symbol();
+  const quit = Symbol();
   async function next() {
     while (true) {
       const event = await keys.next();
@@ -229,18 +240,33 @@ export async function menu(
       return { char, name: key.name };
     }
   }
-  async function choose(prompt: string, items: Choice[]) {
+  let editing = false,
+    browsing = false;
+  async function choose(prompt: string, items: Choice[], editor?: number, history?: number) {
+    editing = editor !== undefined;
+    browsing = history !== undefined;
     discardPending();
     page = "choice";
-    status = "";
+    status = editing || browsing ? prompt.split(" ")[0] : "";
     lines = prompt.split("\n");
     options = items;
     confirmation = items[0].value === "";
-    selected = 0;
+    selected = editor ?? history ?? 0;
     scroll = 0;
     while (true) {
       draw();
       const { name } = await next();
+      if (browsing) {
+        if (name === "q") throw quit;
+        if (name === "s") return "scope";
+        if (name === "r" && items[selected].value !== "scope") return "restore:" + items[selected].value;
+      }
+      if (editing) {
+        if (name === "s") return "scope";
+        if (name === "v") return "view";
+        if (name === "w") return "save";
+        if (name === "r" && items[selected].value.includes(".")) return "reset:" + items[selected].value;
+      }
       if (name === "return" || name === "enter") {
         const value = items[selected].value;
         if (!value) throw cancel;
@@ -262,12 +288,25 @@ export async function menu(
     }
   }
   const ask: Ask = async (prompt, spec) => {
+    if (spec && "view" in spec) {
+      page = "result";
+      lines = prompt.split("\n");
+      scroll = 0;
+      draw();
+      while (true) {
+        const { name } = await next();
+        if (name === "q") throw quit;
+        if (name === "return" || name === "enter") return "";
+      }
+    }
     if (spec && "confirm" in spec)
       return choose(prompt, [
         { value: "", label: "Cancel" },
         { value: spec.confirm, label: spec.label },
       ]);
-    if (spec)
+    if (spec && "choices" in spec && (spec.editor !== undefined || spec.history !== undefined))
+      return choose(prompt, spec.choices, spec.editor, spec.history);
+    if (spec && "choices" in spec)
       return choose(
         prompt,
         spec.choices.map((c) => ({
@@ -279,7 +318,7 @@ export async function menu(
     page = "prompt";
     status = "Input";
     lines = prompt.split("\n");
-    answer = "";
+    answer = spec?.initial ?? "";
     scroll = Infinity;
     draw();
     while (true) {
@@ -292,7 +331,8 @@ export async function menu(
         draw();
         return answer.trim();
       }
-      if (name === "backspace") answer = Array.from(answer).slice(0, -1).join("");
+      if (name === "u" && char === "\x15") answer = "";
+      else if (name === "backspace") answer = Array.from(answer).slice(0, -1).join("");
       else if (
         char &&
         !/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(char) &&
@@ -392,7 +432,10 @@ export async function menu(
       launch,
     );
     status = code === 0 ? "" : code === 1 ? "Issues found" : "Error";
-    if (["setup", "undo", "profile"].includes(cmd[0]) || ["generate", "import"].includes(cmd[1]))
+    if (
+      ["setup", "undo", "profile", "config", "history"].includes(cmd[0]) ||
+      ["generate", "import"].includes(cmd[1])
+    )
       await refresh();
   }
   async function nextSteps({ format, findings }: Report) {

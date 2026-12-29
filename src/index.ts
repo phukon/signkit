@@ -1,6 +1,6 @@
 import { configurationView, openPgpView } from "./views";
 import type { RunNative } from "./native";
-import { type Ask, type Prompt, change, loadProfile, saveProfile, selectKey } from "./manage";
+import { type Ask, type Prompt, browseHistory, change, editConfig, loadProfile, saveProfile, selectKey } from "./manage";
 import { inventory } from "./keys";
 import { doctor, formatOf } from "./doctor";
 import { parseArgs } from "node:util";
@@ -88,13 +88,13 @@ async function main() {
             command[0] === "verify")
         )
           throw new Failure("This action is unavailable in dry-run mode.");
-        const writesConfig = ["setup", "undo"].includes(command[0]) || command[1] === "use";
+        const writesConfig = ["setup", "undo", "config","history"].includes(command[0]) || command[1] === "use";
         return await execute(
           command,
           {
             repo: values.repo,
             format,
-            global: (writesConfig || command[0] === "history") && values.global,
+            global: writesConfig && values.global,
             "dry-run": writesConfig && values["dry-run"],
           },
           ask,
@@ -133,15 +133,22 @@ async function main() {
     }
   }
   async function execute(p:string[],v:typeof values,read:Ask=askLine,output=printOutput, interactive=false, launch?: RunNative){
-    const ask:Ask=(prompt,options)=>read(prompt.split("\n").map(clean).join("\n"),options && "choices" in options ? {choices:options.choices.map(c=>({...c,label:clean(c.label),detail:c.detail && clean(c.detail)}))}:options);
+    const ask: Ask = (prompt, options) => {
+      if (options && "choices" in options)
+        options = {...options, choices: options.choices.map(c => ({
+          ...c, label: clean(c.label), detail: c.detail && clean(c.detail)
+        }))};
+      if (options && "initial" in options) options = {initial: clean(options.initial)};
+      return read(prompt.split("\n").map(clean).join("\n"), options);
+    };
     const [cmd, action, id] = p;
     const apply =
     cmd === "setup" ||
     cmd === "undo" ||
     (cmd === "profile" && action === "use");
   if (
-    (v.global && !apply && cmd !== "history") ||
-    (v["dry-run"] && !apply) ||
+    (v.global && !apply && cmd !== "history" && !(interactive && cmd==="config")) ||
+    (v["dry-run"] && !apply && !(interactive && ["config","history"].includes(cmd))) ||
     (v.origins && cmd !== "config")
   )
     usage();
@@ -195,6 +202,10 @@ async function main() {
     )
       usage();
     const dir = directory(v.repo ?? ".");
+    if (cmd==="history" && launch) {
+      const result=await browseHistory(dir,!!v.global,ask,!!v["dry-run"]);
+      return output({},[!Array.isArray(result)&&result.applied?"Configuration restored. Use Undo in the same scope to reverse it.":"No changes."]);
+    }
     const profile =
       cmd === "profile"
         ? loadProfile(id)
@@ -276,7 +287,12 @@ async function main() {
     );
   }
   if (p.length !== 1 || !["config", "doctor", "report"].includes(cmd)) usage();
-  const c = await config(directory(v.repo ?? "."));
+  const dir = directory(v.repo ?? ".");
+  if (cmd === "config" && launch && !v["dry-run"]) {
+    const result = await editConfig(dir, !!v.global, ask, launch);
+    return output({}, [!Array.isArray(result) && result.applied ? "Applied." : "No changes."]);
+  }
+  const c = await config(dir);
   const format = formatOf(c);
   if (cmd === "config") {
     if (interactive && Object.keys(c).length) return output({}, configurationView(c));

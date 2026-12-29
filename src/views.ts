@@ -1,6 +1,6 @@
 import { formatOf, openPgpMatches } from "./doctor";
 import { sshFingerprint, type Key } from "./keys";
-import type { Config } from "./tools";
+import { configFields, type Config } from "./tools";
 
 export function openPgpView(keys: Key[], c?: Config, now = Date.now()) {
   const selector =
@@ -67,18 +67,8 @@ export function openPgpView(keys: Key[], c?: Config, now = Date.now()) {
 }
 
 export function configurationView(c: Config) {
-  const labels: Record<string, string> = {
-    "user.email": "Git email",
-    "user.signingkey": "Signing key",
-    "commit.gpgsign": "Sign commits",
-    "gpg.format": "Format",
-    "gpg.program": "GPG program",
-    "gpg.openpgp.program": "OpenPGP program",
-    "gpg.ssh.program": "SSH program",
-    "gpg.ssh.allowedsignersfile": "Allowed signers",
-    "gpg.ssh.defaultkeycommand": "Key lookup",
-  };
-  const rows = Object.entries(labels).flatMap(([name, label]) => {
+  const labels = [...configFields, ["gpg.ssh.defaultkeycommand", "Key lookup"]];
+  const rows = labels.flatMap(([name, label]) => {
     const setting = c[name];
     if (!setting) return [];
     let value = setting.value;

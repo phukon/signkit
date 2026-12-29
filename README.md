@@ -31,7 +31,7 @@ menu or results.
 | Shortcut | Action |
 |---|---|
 | 1 | Open **Doctor**. Press **f** for next steps based on the highest-priority finding. |
-| 2 | Inspect effective Git settings and their scopes. |
+| 2 | Edit Git identity and signing settings or inspect their effective values. |
 | 3 / 4 | Inspect OpenPGP keys or SSH agent identities. |
 | 5 / 6 | Pick an available OpenPGP or SSH signing key and preview the Git changes. |
 | 7 / 9 | Review an undo or browse configuration history. |
@@ -45,9 +45,44 @@ the action, then Enter to approve. Esc returns to the menu. Enter passphrases
 only in the native tool's prompt. After generating an SSH key, use **Import
 key** to load it into the agent before setup.
 
-**Configuration** shows your Git email, key selector, program and scope locally.
-Key selection can also show email addresses. Hide both screens before sharing your terminal. The `config` command and its JSON
-output keep identity values redacted.
+### Edit Git configuration
+
+Press **2**, then Enter. The editor starts in local scope unless you launched
+Signkit with `--global`. Use **s** to switch between the repository config
+(shared by its worktrees) and an existing `~/.gitconfig` or `GIT_CONFIG_GLOBAL`.
+Signkit requires an owned regular file and refuses symlinks.
+
+- **Enter** edits a field. Use Ctrl+U to clear existing text. Enter toggles
+  commit or tag signing. Selecting a key also sets its signing format.
+- **r** removes the selected setting from this file so Git can inherit a value.
+  **v** shows effective settings before your edits, including overrides.
+- **w** shows the target path and diff. Select **Apply changes** to write.
+  Cancel returns to the draft. Esc from the field list discards it.
+- **Open draft in Git editor** lets you edit the full file. Save and close
+  your editor, then press **w** in Signkit to review.
+- **Undo last change** at the bottom restores the selected scope if the file
+  still matches the saved recovery point.
+
+The editor, diffs and backups can expose personal values or credentials.
+Keep them private. The `config` CLI and JSON output still redact identity
+values. Run `./signkit --dry-run` for a read-only Configuration screen.
+
+### Inspect and restore history
+
+Press **9**, then Enter. History lists changes newest first in local time.
+Use ↑ and ↓ to select a change, **Enter** to inspect its diff, and **s** to
+switch between repository and global history. Enter or Esc closes a diff.
+
+Press **r** on a row to preview restoring the entire configuration file to
+**before that change**. This also reverses later edits in the same scope.
+Review the diff and select **Restore configuration** to confirm. The restore
+creates its own recovery point, so you can undo it in the same scope.
+
+Signkit marks a diff unavailable when it cannot verify the resulting file.
+It blocks restores across outside edits. Keep diffs private because they
+can show credentials. The standalone `history` command remains read-only.
+
+### Inspect OpenPGP keys
 
 **OpenPGP keys** groups subkeys beneath each primary key. Git can select a
 primary whose private part is offline while GPG signs with an available
