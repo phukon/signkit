@@ -46,13 +46,13 @@ export async function menu(title:string, directory:string, color:boolean, help:s
   function draw(){
     const clear="\x1b[H\x1b[2J";
     if(small()){stdout.write(clear+"Resize to 36 × 14 or q");return;}
-    const width=Math.min(76,stdout.columns-2);
+    const width=Math.min(92,stdout.columns-2);
     const margin=" ".repeat(Math.floor((stdout.columns-width)/2));
     const rule=paint("2","─".repeat(width));
     const home=page==="home";
     const path=wrap(directory,width-4).at(-1)!;
     const rows=[paint("1;36","◆ "+title)+paint("2","  /  Git signing"),paint("2",(directory===path?"":"…/")+path),rule];
-    const height=Math.min(14,stdout.rows-6);
+    const height=Math.min(home?14:20,stdout.rows-6);
     if(home){
       const first=Math.max(0,focus-height+1);
       actions.slice(first,first+height).forEach(([label,hint],i)=>{
@@ -67,7 +67,14 @@ export async function menu(title:string, directory:string, color:boolean, help:s
       const available=height-(page==="prompt"?2:1);
       limit=Math.max(0,body.length-available);
       scroll=Math.min(limit,Math.max(0,scroll));
-      rows.push(...body.slice(scroll,scroll+available).map(line=>paint(line.startsWith("error  ")?"31":line.startsWith("warning  ")?"33":"0",line)));
+      rows.push(...body.slice(scroll,scroll+available).map(line=>{
+        if (heading==="OpenPGP keys" && /^(Primary key|    (Signing|Other|Encryption|Authentication) subkey)/.test(line)) return paint("1;36",line);
+        if (heading==="Configuration" && line.length>17 && page==="result") return paint("36",line.slice(0,17))+line.slice(17);
+        if (/^ *(error  |Expired|Revoked|Disabled)/.test(line)) return paint("31",line);
+        if (/^ *(warning  |Private key unavailable)/.test(line)) return paint("33",line);
+        if (line.trimStart().startsWith("Available for signing")) return paint("32",line);
+        return line;
+      }));
       if(page==="prompt")rows.push(paint("36","› "+answer.slice(3-width)+"▏"));
     }
     while(rows.length<height+3)rows.push("");

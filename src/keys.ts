@@ -14,6 +14,7 @@ export type Key = {
   signing: boolean;
   available: boolean;
   publicKey?: string;
+  capabilities?: string;
 };
 
 export function parseGpg(out: string) {
@@ -38,6 +39,7 @@ export function parseGpg(out: string) {
         expires: Number(f[6]) * 1000,
         revoked: f[1] === "r",
         disabled: f[1] === "d" || f[11].includes("D"),
+        capabilities: f[11],
         signing: f[11].includes("s"),
         available: !!f[14] && f[14] !== "#",
       };

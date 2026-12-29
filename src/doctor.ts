@@ -10,6 +10,15 @@ export function formatOf(c: Config) {
   return c["gpg.format"]?.value.toLowerCase() ?? "openpgp";
 }
 
+export function openPgpMatches(selected: string, keys: Key[]) {
+  const id = selected.replace(/^0x/i, "").replace(/!$/, "").toUpperCase();
+  return keys.filter((k) =>
+    /^[0-9A-F]{8,64}$/.test(id)
+      ? k.fingerprint.endsWith(id)
+      : k.primary === k.fingerprint && k.emails.includes(id.toLowerCase()),
+  );
+}
+
 export function doctor(c: Config, keys: Key[] | undefined, now = Date.now()) {
   const findings: Finding[] = [];
   function add(
@@ -80,12 +89,7 @@ export function doctor(c: Config, keys: Key[] | undefined, now = Date.now()) {
     }
     return findings;
   }
-  const id = selected.replace(/^0x/i, "").replace(/!$/, "").toUpperCase();
-  const matches = keys.filter((k) =>
-    /^[0-9A-F]{8,64}$/.test(id)
-      ? k.fingerprint.endsWith(id)
-      : k.primary === k.fingerprint && k.emails.includes(id.toLowerCase()),
-  );
+  const matches = openPgpMatches(selected, keys);
   if (!matches.length)
     add(
       "KEY_NOT_FOUND",

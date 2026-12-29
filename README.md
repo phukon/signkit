@@ -23,6 +23,14 @@ Run `./signkit` or `bun start` to keep the menu open. Use `--repo PATH` to work 
 - Scroll results with ↑ and ↓. Enter or Esc returns to the menu.
 - Press Esc to cancel a prompt, ? for help, or q to quit from the menu or results.
 
+**Configuration** shows your Git email, key selector, program and scope locally.
+Hide this screen before sharing your terminal. The `config` command and its JSON
+output keep identity values redacted.
+
+**OpenPGP keys** groups subkeys beneath each primary key. Git can select a
+primary whose private part is offline while GPG signs with an available
+subkey. Verify preserves that choice. A trailing `!` forces the exact key.
+
 Explicit commands run once and exit. Examples below assume `signkit` is on PATH.
 You can also use `./signkit` directly. Optional Linux installation:
 

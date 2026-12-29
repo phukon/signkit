@@ -37,6 +37,10 @@ with tempfile.TemporaryDirectory(dir=os.getcwd()) as home:
         press(b"\r", b"Setup SSH")
         press(b"2\r", b"No explicit signing settings")
         press(b"\x1b", b"Setup SSH")
+        subprocess.run(["git", "-C", repo, "config", "user.email", "local@example.invalid"],
+                       env=env, check=True)
+        press(b"2\r", b"local@example.invalid  (local)")
+        press(b"\r", b"Setup SSH")
         press(b"3\r", b"OpenPGP home unavailable")
         press(b"\r", b"Setup SSH")
         press(b"?", b"Git signing toolkit")

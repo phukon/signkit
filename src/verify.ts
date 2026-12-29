@@ -1,10 +1,23 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { config, Failure } from "./tools";
-import { formatOf } from "./doctor";
+import { config, Failure, type Config } from "./tools";
+import { doctor, formatOf, openPgpMatches } from "./doctor";
 import { selectKey, type Ask } from "./manage";
-import { sshFingerprint } from "./keys";
+import { inventory, sshFingerprint, type Key } from "./keys";
+
+export function openPgpSelector(c: Config, keys: Key[]) {
+  const selected = c["user.signingkey"];
+  if (!selected?.value)
+    throw new Failure("Choose an OpenPGP signing identity first.");
+  const error = doctor({ "user.signingkey": selected }, keys).find(
+    (f) => f.severity === "error",
+  );
+  if (error) throw new Failure(error.code + " · " + error.message);
+  const [match] = openPgpMatches(selected.value, keys);
+  // Only an explicit ! should prevent GPG from choosing a signing subkey.
+  return match.fingerprint + (selected.value.endsWith("!") ? "!" : "");
+}
 
 export async function verify(repo: string, ask: Ask) {
   const c = await config(repo);
@@ -14,14 +27,26 @@ export async function verify(repo: string, ask: Ask) {
     throw new Failure(
       "Select an explicit OpenPGP fingerprint or SSH agent identity.",
     );
-  const id =
+  const signingKey =
     format === "ssh"
-      ? sshFingerprint(selector.replace(/^key::/, ""))
-      : selector.replace(/!$/, "").toUpperCase();
-  const key = await selectKey(format, id, ask);
+      ? (
+          await selectKey(
+            "ssh",
+            sshFingerprint(selector.replace(/^key::/, "")),
+            ask,
+          )
+        ).selector
+      : openPgpSelector(c, await inventory("openpgp"));
+  const id =
+    format === "ssh" ? sshFingerprint(signingKey.slice(5)) : signingKey;
+  const note =
+    format === "openpgp" && !signingKey.endsWith("!")
+      ? "GPG may use a signing subkey.\n"
+      : "";
   if (
-    (await ask("Sign a temporary test commit with " + id + "? Type sign: ")) !==
-    "sign"
+    (await ask(
+      note + "Sign a temporary test commit with\n" + id + "\nType sign: ",
+    )) !== "sign"
   )
     throw new Failure("Cancelled.");
   const dir = mkdtempSync(join(tmpdir(), "signkit-verify-"));
@@ -51,7 +76,7 @@ export async function verify(repo: string, ask: Ask) {
             "-c",
             "gpg.format=" + format,
             "-c",
-            "user.signingkey=" + key.selector,
+            "user.signingkey=" + signingKey,
             "-c",
             "gpg.ssh.allowedSignersFile=" + join(dir, "allowed"),
             ...args,
@@ -70,7 +95,7 @@ export async function verify(repo: string, ask: Ask) {
     if (format === "ssh")
       writeFileSync(
         join(dir, "allowed"),
-        "test@example.invalid " + key.selector.slice(5) + "\n",
+        "test@example.invalid " + signingKey.slice(5) + "\n",
       );
     if (!git("init", "--template="))
       throw new Failure("Cannot initialize verification repository.");

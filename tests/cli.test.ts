@@ -1,3 +1,5 @@
+import { configurationView, openPgpView } from "../src/views";
+import { openPgpSelector } from "../src/verify";
 import { test, expect } from "bun:test";
 import { fixture } from "./fixture";
 import { doctor } from "../src/doctor";
@@ -18,6 +20,9 @@ test("Git precedence, redaction, failure handling and no writes", () => {
     const before = config();
     const data = cli("config", "--origins", "--json");
     expect(data.exitCode).toBe(0);
+    expect(data.stdout.toString()).not.toMatch(
+      /SECRET|sensitive|unexpected-command/,
+    );
     const settings = JSON.parse(data.stdout.toString()).settings;
     expect(settings.find((s) => s.name === "user.signingkey")).toMatchObject({
       scope: "local",
@@ -123,4 +128,34 @@ test("an explicit native signer is distinct from a custom executable", () => {
       program === "/untrusted/gpg",
     );
   }
+});
+
+test("Verify preserves GPG subkey selection unless explicitly pinned", () => {
+  const family = [
+    { ...keys[0], signing: true, available: false },
+    { ...keys[1], expires: 0 },
+  ];
+  expect(openPgpSelector(base, family)).toBe(fp);
+  const select = (value: string) =>
+    openPgpSelector({ ...base, "user.signingkey": config(value) }, family);
+  expect(select("0x" + fp.slice(-16))).toBe(fp);
+  expect(select(sub + "!")).toBe(sub + "!");
+  expect(() => select(fp + "!")).toThrow(/unavailable/i);
+  expect(() =>
+    openPgpSelector(base, [family[0], { ...family[1], revoked: true }]),
+  ).toThrow();
+});
+
+test("local views explain key roles, scope and availability", () => {
+  const c = { ...base, "user.email": config("test@example.invalid") };
+  const lines = openPgpView([{ ...keys[0], available: false }, keys[1]], c, 1);
+  expect(lines).toContain("Primary key  ·  Selected by Git");
+  expect(lines).toContain("Private key unavailable");
+  expect(lines).toContain("    Signing subkey");
+  expect(lines.join("\n")).toContain(
+    "Available for signing  ·  Expires 1970-02-04",
+  );
+  const settings = configurationView(c).join("\n");
+  expect(settings).toContain("test@example.invalid  (local)");
+  expect(settings).toContain(fp);
 });

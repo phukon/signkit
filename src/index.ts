@@ -1,3 +1,4 @@
+import { configurationView, openPgpView } from "./views";
 import { change, loadProfile, saveProfile, selectKey } from "./manage";
 import { inventory } from "./keys";
 import { doctor, formatOf } from "./doctor";
@@ -80,7 +81,7 @@ async function main() {
     async (command, format, ask, display) => {
       try {
         return await execute(command, {...values, format: format ?? values.format}, ask,
-          (_, lines, code=0) => { display(lines.map(clean)); return code; });
+          (_, lines, code=0) => { display(lines.map(clean)); return code; }, true);
       } catch (e) {
         if(typeof e==='symbol') throw e;
         const {error,code}=describeError(e);
@@ -107,7 +108,7 @@ async function main() {
       rl.close();
     }
   }
-  async function execute(p:string[],v:typeof values,read=askLine,output=printOutput){
+  async function execute(p:string[],v:typeof values,read=askLine,output=printOutput, interactive=false){
     const ask=(prompt:string)=>read(prompt.split("\n").map(clean).join("\n"));
     const [cmd, action, id] = p;
     const apply =
@@ -215,9 +216,14 @@ async function main() {
       usage();
     const format = v.format ?? "openpgp";
     if (!["openpgp", "ssh"].includes(format)) usage();
-    const keys = (await inventory(format))
+    const inventoryKeys = await inventory(format);
+    if (interactive && format === "openpgp" && inventoryKeys.length) {
+      const git = await config(directory(v.repo ?? ".")).catch(() => undefined);
+      return output({}, openPgpView(inventoryKeys, git));
+    }
+    const keys = inventoryKeys
       .filter((k) => !id || k.fingerprint === id)
-      .map(({ emails, publicKey, ...k }) => k);
+      .map(({ emails, publicKey, capabilities, ...k }) => k);
     if (id && !keys.length) throw new Failure("Fingerprint unavailable.");
     return output(
       { format, keys },
@@ -241,6 +247,7 @@ async function main() {
   const c = await config(directory(v.repo ?? "."));
   const format = formatOf(c);
   if (cmd === "config") {
+    if (interactive && Object.keys(c).length) return output({}, configurationView(c));
     const settings = Object.entries(c).map(([name, s]) => ({
       name,
       scope: s.scope,
