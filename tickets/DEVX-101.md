@@ -1,17 +1,14 @@
-# DEVX-101 · Doctor accepts an expired signing key
+# DEVX-101 · Explain a missing Git email
 
-**Bug · High priority · Developer Experience**
-
-After a laptop replacement, a developer ran Start and chose the first available key.
-Doctor gave the all-clear. The key expired on 1 June 2024.
-
-Reproduce with Reset → Start → key 1 → Doctor. Compare the date shown by Start
-with the result. Fix Doctor. Keep Start available for reproducing bad states.
+A developer enabled commit signing on a new machine. Doctor reports that Git
+will choose a signing key implicitly. Support also needs to know whether the
+developer explicitly configured an email.
 
 ## Acceptance
 
-- Report `SIGNING_KEY_EXPIRED` for the selected expired key.
-- Ignore other keys' expiry dates. A valid selection with signing enabled passes.
-- Preserve disabled-signing and missing-key findings.
-- Cover boundaries with deterministic tests. Agree on the date policy before editing.
-- Use synthetic data exclusively. No new packages or signing tools.
+- When automatic signing is enabled and `user.email` is absent or blank,
+  add an informational `EMAIL_UNSET` finding suggesting a configuration check.
+- Keep existing findings and exit codes. A missing setting alone does not
+  prove that Git cannot commit.
+- Respect inherited settings. Never print the email value in the finding.
+- Exercise enabled, disabled, invalid and inherited settings in isolated tests.

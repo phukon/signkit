@@ -13,11 +13,11 @@ Policy, rationale, alternatives rejected and why.
 Commands actually run, results, manual checks and anything untested.
 
 ## Data handling
-Sandbox boundaries, permitted output fields and how disclosure is prevented.
+Fixture isolation, permitted output fields and how disclosure is prevented.
 Never paste key records here.
 
 ## Recovery
-How to restore demo state and how to back out the code independently.
+How to clean up the fixture and how to back out the code independently.
 
 ## Remaining work
 Known limits, open questions and the first action for the next engineer.

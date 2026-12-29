@@ -1,20 +1,19 @@
 # Four weeks from first prompt to production contribution
 
-Start in the [one-hour workshop](TUTORIAL.md). Then join the Signkit CLI team.
-Your facilitator supplies a pinned copy of the real code. Use disposable Git
-repositories, temporary home directories and synthetic identities throughout.
-Keep personal keys and work settings out of the exercises.
+Use the [first hour](TUTORIAL.md) to make your first change in Signkit.
+Keep using the same checkout throughout. Run exercises in disposable Git
+repositories with temporary homes and synthetic identities. Keep personal
+keys and work settings out of the exercises.
 
-## Week 1 · Investigate a disagreement
+## Week 1 · Investigate a support request
 
-Follow guided prompts to fix the workshop’s expired-key bug. Review the
-[proposed support report](tickets/DEVX-102.md) and leave a handoff. Then
-switch to the CLI. Git treats `commit.gpgSign=-0` as disabled. Why does
-Doctor miss it? Ask the agent to trace the setting, then write a failing
-test and correct the discrepancy.
+Follow guided prompts to add a missing-email diagnostic. Review the
+[proposed support report](tickets/DEVX-102.md) and leave a handoff.
+Then investigate how a repository setting can override an inherited email.
+Ask the agent to trace precedence and prove its answer using Git fixtures.
 
 **Friday demo** — A teammate starts a fresh session, reproduces the original
-failure and verifies your fix against Git.
+behavior and verifies your fix against Git.
 
 ## Week 2 · Make a change reversible
 

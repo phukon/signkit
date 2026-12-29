@@ -1,67 +1,69 @@
-# Signkit
+# Signkit 0.1.0
 
-Signkit is a terminal sandbox for Git commit signing. Try different signing
-settings, switch between demo keys and use **Doctor** to diagnose a missing
-key or disabled signing.
+Diagnose and configure real Git commit signing with OpenPGP or SSH. Run Doctor in a trusted repository to check signing settings and key availability. Setup changes real Git configuration after confirmation.
 
-All settings and keys are fictional. Signkit runs offline, leaves your Git
-configuration untouched and never signs a commit.
+## Run
 
-## Quick start
-
-Install [Bun](https://bun.com/docs/installation), then run the following commands.
+Use Bun 1.3.0 and Git with support for configuration scopes. Install GnuPG for OpenPGP or OpenSSH with a running agent for SSH. No package installation is needed.
 
 ```sh
 git clone https://github.com/phukon/signkit.git
 cd signkit
 bun start
+bun run build
+./signkit doctor --repo /path/to/repository
+install -Dm755 ./signkit ~/.local/bin/signkit
 ```
 
-No package installation is needed. Use **↑** and **↓** or a number to
-highlight an action. Press **Enter** to select, **Esc** to go back or **q**
-to quit.
+Put ~/.local/bin on PATH. Launch `signkit` and use arrows or numbers, Enter, ? for help, or q to quit. Each command exits after displaying its result. Bash and Fish users can source the matching script in completions/.
 
-## Diagnose a missing key
+## Investigate first
 
-On the first launch, choose **Doctor**. The demo starts with signing disabled
-and a configured key that’s missing from the keyring.
-
-```text
-GPG_SIGN_DISABLED
-SIGNING_KEY_NOT_FOUND
+```sh
+signkit config --origins
+signkit keys list
+signkit keys list --format ssh
+signkit doctor --json
+signkit report > my-signkit-report.json
 ```
 
-1. Choose **Import Key** to add the spare demo key to the keyring.
-2. Open **Start** and select `DEMO_KEY_SPARE`. This saves the selection and
-   enables signing.
-3. Run **Doctor** again. You should see `No issues detected.`
+Git resolves includes and scope precedence. Doctor checks metadata, including OpenPGP primary and signing subkey expiry. It never invokes a repository's custom signing command. Start your normal GPG agent first. SSH inspection supports public identities loaded in the agent. File selectors and dynamic key selection get warnings. Inspect full fingerprints with `signkit keys inspect ID` and the matching format flag.
 
-Importing a key makes it available. Selecting it in **Start** makes it active.
+Report emits versioned JSON containing format, scope and findings. Inspect it before sharing. Config origins, key listings, previews and history are for local use. Exit codes are 0 for completed checks including warnings, 1 for error findings, 2 for invalid usage and 3 for incomplete inspection or operational failures.
 
-## What Doctor checks
+## Make a change
 
-Doctor checks whether signing is enabled and whether the selected key exists.
-It currently accepts expired keys, so even the original key dated
-`2024-06-01` can pass. See [the bug report](tickets/DEVX-101.md) or
-[walk through the fix](TUTORIAL.md).
+```sh
+signkit setup --format ssh --dry-run
+signkit setup --format ssh
+signkit doctor
+signkit verify
+signkit history
+signkit undo --dry-run
+signkit undo
+```
 
-## Reset the sandbox
+Select a key by number or pass its full fingerprint after setup. Omit the format flag for OpenPGP. Setup pins a signing-capable OpenPGP fingerprint or an inline SSH public identity and enables commit signing. It defaults to the repository config shared by its worktrees. Type apply to approve a write. Use --global explicitly on setup, history or undo for an existing ~/.gitconfig or GIT_CONFIG_GLOBAL file. Overrides can still take precedence. Run Doctor afterward.
 
-Signkit saves demo settings in `.sandbox/.gitconfig` and keys in
-`.sandbox/keys.json` under the current working directory. Run it from the
-project root to reuse the same settings across sessions.
+Verify requests permission to sign an empty test commit in a temporary repository. It uses native signing tools, an explicit fingerprint or inline SSH key and a temporary SSH allowed signers file. This tests local signing and verification independently of hosting provider trust, hooks and repository policy.
 
-Choose **Reset** and confirm to restore the original settings and remove
-imported demo keys.
+## Profiles and native key management
+
+```sh
+signkit profile create work --format ssh
+signkit profile list
+signkit profile use work --dry-run
+signkit profile use work
+signkit keys generate
+signkit keys import /path/to/trusted-key
+```
+
+Profiles store format and fingerprint only. Generation and import delegate to GnuPG. With --format ssh these commands launch ssh-keygen and ssh-add respectively. Follow the native prompts. Key operations are separate from Git configuration and cannot be undone by Signkit.
 
 ## Development
 
-| Command | Purpose |
-| --- | --- |
-| `bun test` | Run the diagnostic tests. |
-| `bun run build` | Compile a standalone executable for your platform. |
-| `./signkit` | Run the compiled app on Linux or macOS. Use `.\signkit.exe` on Windows. |
+See the [contribution walkthrough](TUTORIAL.md) to add a diagnostic using an isolated Git fixture.
 
-The [terminal menu](src/tui.ts) reads and saves [sandbox data](src/sandbox.ts).
-The [diagnostic rules](src/core/doctor.ts) and [tests](src/core/doctor.test.ts)
-live together in `src/core/`.
+Run `bun test`, then `bun run build`. On Linux, run `bash tests/ssh.sh` and `bash tests/gpg.sh` with local agent sockets available. Both use disposable homes and keys. Run `bun run bench` for first-run, median and p95 CLI timings on an empty repository. CI builds native binaries with SHA-256 manifests. Check a downloaded artifact with `sha256sum -c SHA256SUMS` in its directory.
+
+To uninstall, first undo any unwanted config changes. Remove the installed binary and any completion sourcing lines. Review ~/.signkit before deleting it, as it holds recovery data. See [security and recovery](SECURITY.md).

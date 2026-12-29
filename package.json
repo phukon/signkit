@@ -1,8 +1,11 @@
 {
   "name": "signkit",
+  "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "start": "bun src/tui.ts",
-    "build": "bun build src/tui.ts --compile --outfile signkit"
+    "start": "bun src/index.ts",
+    "build": "bun build src/index.ts --compile --outfile signkit",
+    "bench": "bun tests/bench.ts"
   }
 }
