@@ -1,55 +1,54 @@
-# Four weeks to ship Signkit
+# Four weeks from first prompt to production contribution
 
-**Each developer owns one copy from the [first hour](README.md) to a release
-candidate.** Each Friday, show a reviewer a working build, an agent suggestion
-you challenged and the evidence behind your decision. Build on that release
-the following week.
+Start in the [one-hour workshop](TUTORIAL.md). Then join the Signkit CLI team.
+Your facilitator supplies a pinned copy of the real code. Use disposable Git
+repositories, temporary home directories and synthetic identities throughout.
+Keep personal keys and work settings out of the exercises.
 
-## Week 1 · Verify a fix · v0.2.0
+## Week 1 · Investigate a disagreement
 
-Follow guided prompts to fix expiry detection. Implement [DEVX-102](tickets/DEVX-102.md)
-with exactly `keyId`, `expiresAt` and diagnostic `status` in `.sandbox/report.json`.
-Use null key fields for a missing key. Add email mismatch detection, a 30-day
-expiry warning and actionable messages.
+Follow guided prompts to fix the workshop’s expired-key bug. Review the
+[proposed support report](tickets/DEVX-102.md) and leave a handoff. Then
+switch to the CLI. Git treats `commit.gpgSign=-0` as disabled. Why does
+Doctor miss it? Ask the agent to trace the setting, then write a failing
+test and correct the discrepancy.
 
-**Demo** — Show the failing test and fix. Add a fictional recovery field to a
-test key and prove the report stays unchanged. Resume from a fresh agent session.
+**Friday demo** — A teammate starts a fresh session, reproduces the original
+failure and verifies your fix against Git.
 
-## Week 2 · Recover safely · v0.5.0
+## Week 2 · Make a change reversible
 
-Write your own prompts from tickets. Split sandbox snapshots, preview and undo
-into reviewable changes. Detect revoked keys, simulate SSH signing alongside
-GPG and support multiple profiles. Practise rejecting unrelated edits with Git.
+Write your own prompts. Improve the CLI’s setup preview so a developer can
+see which settings will change, where they apply and what could block the
+operation. Split the work into small diffs. Challenge one agent suggestion
+and explain the evidence behind your decision.
 
-**Demo** — Switch profiles and undo. Repeat with an intervening edit and show
-that rollback preserves it. Run Week 1's regression tests.
+**Friday demo** — Preview and cancel without writing. Apply a change, then
+show that undo protects an intervening edit. Demonstrate successful recovery
+in a clean fixture.
 
-## Week 3 · Inspect a real repository · v0.8.0
+## Week 3 · Protect the support report
 
-Write acceptance criteria and repository instructions. Keep simulation as the
-default. Add opt-in, read-only inspection of an approved repository's signing
-settings, policy checks, `signkit doctor --json` and metadata-only history.
-Automate builds, regression tests and privacy checks in CI.
+Return to the first hour’s privacy question. Trace what the CLI shares with
+support and what it stores locally for recovery. Agree on permitted report
+fields, document the rule for agents and enforce it in CI.
 
-**Demo** — Prove inspection leaves settings untouched. Compare menu and JSON
-findings. Inject an employee field into a report on a test branch and watch CI fail.
+**Friday demo** — Add a fictional employee field to the output on a test
+branch. Show the check failing, repair the disclosure and have a peer repeat it.
 
-## Week 4 · Own the release · v1.0.0-rc.1
+## Week 4 · Own a release candidate
 
-Plan independently. Preview repository-local signing changes, require confirmation,
-back up settings and support conflict-aware rollback. Never modify global settings
-or read private keys. Fix the disclosure regression and document the incident.
-Ship a versioned binary with installation, recovery and release notes.
+Take an unfamiliar CLI ticket without supplied prompts. Define acceptance
+criteria, review the agent’s changes and investigate a regression introduced
+by the facilitator. Prepare a build, release notes and recovery instructions.
 
-**Demo** — A reviewer follows your instructions in a disposable repository to
-install, diagnose, decline a change, apply it and restore the original settings.
+**Friday demo** — A reviewer builds, verifies and rolls back the candidate
+using only your handoff. Explain one remaining risk and your release decision.
 
-## How we'll judge the pilot
+## How we’ll judge the pilot
 
-- **Learning.** Target 80% completing the first fix within an hour. Each developer
-  then tackles an unfamiliar approved work ticket without supplied prompts.
-- **Delivery.** Compare team cycle time, review delay, rework and defects with
-  similar tickets from the prior four weeks. Extend observation for small samples.
-- **Readiness.** Require human review, green CI, proven recovery and no unresolved
-  disclosures before a controlled pilot. Defer extra profiles, history or platforms
-  first. Broader rollout needs independent review.
+Target 80% each for first fixes within an hour, successful fresh-session handoffs
+and independent Week 4 contributions. Require human review and demonstrated
+recovery for every candidate, with zero confirmed disclosures. Compare team
+cycle time, review delays, rework and escaped defects with similar tickets from
+the previous four weeks. Extend observation if the sample is small.
