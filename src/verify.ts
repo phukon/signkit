@@ -45,7 +45,8 @@ export async function verify(repo: string, ask: Ask) {
       : "";
   if (
     (await ask(
-      note + "Sign a temporary test commit with\n" + id + "\nType sign: ",
+      note + "Sign a temporary test commit with\n" + id + "\nYour repository stays unchanged.",
+      { confirm: "sign", label: "Sign and verify" },
     )) !== "sign"
   )
     throw new Failure("Cancelled.");

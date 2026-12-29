@@ -16,7 +16,9 @@ import { inventory } from "./keys";
 import { doctor } from "./doctor";
 
 export type Profile = { format: string; id: string };
-export type Ask = (prompt: string) => Promise<string>;
+export type Choice = { label: string; value: string; detail?: string };
+export type Prompt = { confirm: string; label: string } | { choices: Choice[] };
+export type Ask = (prompt: string, options?: Prompt) => Promise<string>;
 const root = () => join(homedir(), ".signkit");
 function safeDir() {
   const dir = root();
@@ -73,12 +75,28 @@ export async function selectKey(
         keys,
       ).some((f) => f.severity === "error"),
   );
-  if (!available.length) throw new Failure("No usable signing keys found.");
-  if (!id) {
-    const choice = await ask(
-      available.map((k, i) => i + 1 + "  " + k.fingerprint).join("\n") +
-        "\nSelect a number or enter a fingerprint: ",
+  if (!available.length)
+    throw new Failure(
+      "No usable signing keys found. Generate or import a signing key first.",
     );
+  if (!id) {
+    const choice = await ask("Choose a signing key", {
+      choices: available.map((k) => {
+        const role = k.publicKey
+          ? k.publicKey.split(" ")[0] + " · SSH agent"
+          : k.primary === k.fingerprint
+            ? "Primary signing key"
+            : "Signing subkey";
+        const expiry = k.expires
+          ? " · Expires " + new Date(k.expires).toISOString().slice(0, 10)
+          : "";
+        return {
+          value: k.fingerprint,
+          label: role + expiry,
+          detail: k.emails[0],
+        };
+      }),
+    });
     id = /^[1-9]\d{0,5}$/.test(choice)
       ? available[Number(choice) - 1]?.fingerprint
       : choice;
@@ -173,8 +191,11 @@ export async function change(
     (await ask(
       path +
         "\nFull config backup in ~/.signkit (may include credentials).\n" +
-        preview.join("\n") +
-        "\nType apply to continue: ",
+        preview.join("\n"),
+      {
+        confirm: "apply",
+        label: key ? "Apply changes" : "Restore configuration",
+      },
     )) !== "apply"
   )
     return result;

@@ -19,12 +19,34 @@ bun run build
 
 Run `./signkit` or `bun start` to keep the menu open. Use `--repo PATH` to work in another repository.
 
-- Use ↑ and ↓ or 1–9 to highlight an action. Press Enter to open it.
-- Scroll results with ↑ and ↓. Enter or Esc returns to the menu.
-- Press Esc to cancel a prompt, ? for help, or q to quit from the menu or results.
+The dashboard shows whether Git signs commits automatically, the signing
+format, the key's configuration scope and any errors or warnings. It checks
+metadata at startup and refreshes after changes. Run **Doctor** to refresh it
+after changes made outside Signkit.
+
+Use ↑ and ↓ to move, Enter to select and Esc to cancel. Shortcuts highlight
+an action. Press Enter to open it. Press ? for help or q to quit from the
+menu or results.
+
+| Shortcut | Action |
+|---|---|
+| 1 | Open **Doctor**. Press **f** for next steps based on the highest-priority finding. |
+| 2 | Inspect effective Git settings and their scopes. |
+| 3 / 4 | Inspect OpenPGP keys or SSH agent identities. |
+| 5 / 6 | Pick an available OpenPGP or SSH signing key and preview the Git changes. |
+| 7 / 9 | Review an undo or browse configuration history. |
+| 8 | Test signing. Select **Sign and verify** and press Enter. |
+| p | Create a named profile or select one to preview and apply its settings. |
+| g | Generate an OpenPGP or SSH key using the native tool. |
+| i | Enter a trusted key file path to import into GnuPG or load into the SSH agent. |
+
+Confirmations start on **Cancel**. Press ↓ to review long previews and highlight
+the action, then Enter to approve. Esc returns to the menu. Enter passphrases
+only in the native tool's prompt. After generating an SSH key, use **Import
+key** to load it into the agent before setup.
 
 **Configuration** shows your Git email, key selector, program and scope locally.
-Hide this screen before sharing your terminal. The `config` command and its JSON
+Key selection can also show email addresses. Hide both screens before sharing your terminal. The `config` command and its JSON
 output keep identity values redacted.
 
 **OpenPGP keys** groups subkeys beneath each primary key. Git can select a
@@ -66,9 +88,9 @@ signkit undo --dry-run
 signkit undo
 ```
 
-Select a key by number or pass its full fingerprint after setup. Omit the format flag for OpenPGP. Setup pins a signing-capable OpenPGP fingerprint or an inline SSH public identity and enables commit signing. It defaults to the repository config shared by its worktrees. Type apply to approve a write. Use --global explicitly on setup, history or undo for an existing ~/.gitconfig or GIT_CONFIG_GLOBAL file. Overrides can still take precedence. Run Doctor afterward.
+Select a key by number or pass its full fingerprint after setup. Omit the format flag for OpenPGP. Setup pins a signing-capable OpenPGP fingerprint or an inline SSH public identity and enables commit signing. It defaults to the repository config shared by its worktrees. In the command-line prompt, type `apply` to approve a write. Use --global explicitly on setup, history or undo for an existing ~/.gitconfig or GIT_CONFIG_GLOBAL file. Overrides can still take precedence. Run Doctor afterward.
 
-Verify requests permission to sign an empty test commit in a temporary repository. It uses native signing tools, an explicit fingerprint or inline SSH key and a temporary SSH allowed signers file. This tests local signing and verification independently of hosting provider trust, hooks and repository policy.
+Verify requests permission to sign an empty test commit in a temporary repository. For `./signkit verify`, type `sign` and press Enter. It uses native signing tools, an explicit fingerprint or inline SSH key and a temporary SSH allowed signers file. This tests local signing and verification independently of hosting provider trust, hooks and repository policy.
 
 ## Profiles and native key management
 
@@ -87,6 +109,6 @@ Profiles store format and fingerprint only. Generation and import delegate to Gn
 
 See the [contribution walkthrough](TUTORIAL.md) to add a diagnostic using an isolated Git fixture.
 
-Run `bun test`, then `bun run build`. On Linux, run `bash tests/ssh.sh` and `bash tests/gpg.sh` with local agent sockets available. Both use disposable homes and keys. Run `bun run bench` for first-run, median and p95 CLI timings on an empty repository. CI builds native binaries with SHA-256 manifests. Check a downloaded artifact with `sha256sum -c SHA256SUMS` in its directory.
+Run `bun test`, then `bun run build`. On Linux, run `python3 tests/menu.py` to exercise the compiled TUI with a temporary home and stand-in signing tools. Run `bash tests/ssh.sh` and `bash tests/gpg.sh` with local agent sockets available. Both use disposable homes and keys. Run `bun run bench` for first-run, median and p95 CLI timings on an empty repository. CI builds native binaries with SHA-256 manifests. Check a downloaded artifact with `sha256sum -c SHA256SUMS` in its directory.
 
 To uninstall, first undo any unwanted config changes. Remove the installed binary and any completion sourcing lines. Review ~/.signkit before deleting it, as it holds recovery data. See [security and recovery](SECURITY.md).

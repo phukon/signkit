@@ -1,5 +1,6 @@
 import { configurationView, openPgpView } from "./views";
-import { change, loadProfile, saveProfile, selectKey } from "./manage";
+import type { RunNative } from "./native";
+import { type Ask, type Prompt, change, loadProfile, saveProfile, selectKey } from "./manage";
 import { inventory } from "./keys";
 import { doctor, formatOf } from "./doctor";
 import { parseArgs } from "node:util";
@@ -78,38 +79,61 @@ async function main() {
     !values["no-color"] && process.env.NO_COLOR === undefined,
     help,
     askLine,
-    async (command, format, ask, display) => {
+    async (command, format, ask, display, launch) => {
       try {
-        return await execute(command, {...values, format: format ?? values.format}, ask,
-          (_, lines, code=0) => { display(lines.map(clean)); return code; }, true);
+        if (
+          values["dry-run"] &&
+          ((command[0] === "keys" && ["import", "generate"].includes(command[1])) ||
+            command[1] === "create" ||
+            command[0] === "verify")
+        )
+          throw new Failure("This action is unavailable in dry-run mode.");
+        const writesConfig = ["setup", "undo"].includes(command[0]) || command[1] === "use";
+        return await execute(
+          command,
+          {
+            repo: values.repo,
+            format,
+            global: (writesConfig || command[0] === "history") && values.global,
+            "dry-run": writesConfig && values["dry-run"],
+          },
+          ask,
+          (data, lines, code = 0) => {
+            display(lines.map(clean), data);
+            return code;
+          },
+          true,
+          launch,
+        );
       } catch (e) {
-        if(typeof e==='symbol') throw e;
-        const {error,code}=describeError(e);
+        if (typeof e === "symbol") throw e;
+        const { error, code } = describeError(e);
         display([clean(error)]);
         return code;
       }
-    }
+    },
   );
 
-  async function askLine(prompt: string) {
+  async function askLine(prompt: string, options?: Prompt) {
+    if (options && "confirm" in options) prompt += "\nType " + options.confirm + " to continue: ";
+    if (options && "choices" in options)
+      prompt =
+        options.choices.map((c, i) => i + 1 + "  " + c.value).join("\n") +
+        "\nSelect a number or enter a fingerprint: ";
     if (json || !process.stdin.isTTY || !process.stdout.isTTY)
-      throw new Failure(
-        "Interactive terminal required. Use --dry-run for previews.",
-      );
+      throw new Failure("Interactive terminal required. Use --dry-run for previews.");
     const rl = createInterface({
       input: process.stdin,
       output: process.stdout,
     });
     try {
-      return (
-        await rl.question(prompt)
-      ).trim();
+      return (await rl.question(prompt)).trim();
     } finally {
       rl.close();
     }
   }
-  async function execute(p:string[],v:typeof values,read=askLine,output=printOutput, interactive=false){
-    const ask=(prompt:string)=>read(prompt.split("\n").map(clean).join("\n"));
+  async function execute(p:string[],v:typeof values,read:Ask=askLine,output=printOutput, interactive=false, launch?: RunNative){
+    const ask:Ask=(prompt,options)=>read(prompt.split("\n").map(clean).join("\n"),options && "choices" in options ? {choices:options.choices.map(c=>({...c,label:clean(c.label),detail:c.detail && clean(c.detail)}))}:options);
     const [cmd, action, id] = p;
     const apply =
     cmd === "setup" ||
@@ -146,7 +170,7 @@ async function main() {
   if (cmd === "profile" && action === "create" && id && p.length <= 4) {
     const key = await selectKey(v.format ?? "openpgp", p[3], ask);
     if (
-      (await ask("Save " + key.id + " as " + id + "? Type save: ")) !== "save"
+      (await ask("Save " + key.id + " as " + id + "?", {confirm:"save",label:"Save profile"})) !== "save"
     )
       return 0;
     saveProfile(id, { format: key.format, id: key.id });
@@ -204,7 +228,15 @@ async function main() {
     if (action === "import" || action === "generate") {
       if (p.length !== (action === "import" ? 3 : 2)) usage();
       const { nativeKey } = await import("./native");
-      await nativeKey(action, v.format ?? "openpgp", id, ask);
+      if (await nativeKey(action, v.format ?? "openpgp", id, ask, launch)) {
+        if (interactive) {
+          const lines = [action === "generate" ? "Key generated." : "Key imported."];
+          if (v.format === "ssh" && action === "generate")
+            lines.push("Use Import key to load the new private key into your SSH agent.");
+          lines.push("Use Setup to configure signing with an available key.");
+          return output({}, lines);
+        }
+      }
       return 0;
     }
     if (
