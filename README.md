@@ -1,18 +1,35 @@
 # Signkit 0.1.0
 
-Diagnose and configure real Git commit signing with OpenPGP or SSH. Run Doctor in a trusted repository to check signing settings and key availability. Setup changes real Git configuration after confirmation.
+Signkit checks Git commit signing with OpenPGP or SSH. Use **Doctor** to
+diagnose a repository, **Setup** to choose a key, and **Verify** to sign and
+check a disposable commit. The terminal menu and CLI use the same checks.
 
-## Run
+[Try a change with Codex](TUTORIAL.md) · [Security and recovery](SECURITY.md)
 
-Use Bun 1.3.0 and Git with support for configuration scopes. Install GnuPG for OpenPGP or OpenSSH with a running agent for SSH. No package installation is needed.
+## Quick start
+
+You'll need Git and Bun (tested with 1.3.0). No package install is required.
+This example runs Doctor twice in a temporary Git repository, once with no
+email and once with a fictional inherited address. It needs no signing keys.
 
 ```sh
 git clone https://github.com/phukon/signkit.git
 cd signkit
-bun start
+bun run demo
+```
+
+## Run Signkit in a repository
+
+Use `bun start` for the interactive menu in a trusted checkout. For OpenPGP
+use GnuPG with your agent running. For SSH use OpenSSH and a running SSH
+agent. Setup and Configuration can write real Git settings after confirmation.
+
+To build a standalone executable and inspect another checkout, run
+
+```sh
 bun run build
 ./signkit doctor --repo /path/to/repository
-./signkit
+./signkit --repo /path/to/repository
 ```
 
 ### Interactive mode
@@ -88,6 +105,8 @@ can show credentials. The standalone `history` command remains read-only.
 primary whose private part is offline while GPG signs with an available
 subkey. Verify preserves that choice. A trailing `!` forces the exact key.
 
+## Command line
+
 Explicit commands run once and exit. Examples below assume `signkit` is on PATH.
 You can also use `./signkit` directly. Optional Linux installation:
 
@@ -142,7 +161,7 @@ Profiles store format and fingerprint only. Generation and import delegate to Gn
 
 ## Development
 
-See the [contribution walkthrough](TUTORIAL.md) to add a diagnostic using an isolated Git fixture.
+See the [contributor guide](AGENTS.md) for project structure, conventions and review checks.
 
 Run `bun test`, then `bun run build`. On Linux, run `python3 tests/menu.py` to exercise the compiled TUI with a temporary home and stand-in signing tools. Run `bash tests/ssh.sh` and `bash tests/gpg.sh` with local agent sockets available. Both use disposable homes and keys. Run `bun run bench` for first-run, median and p95 CLI timings on an empty repository. CI builds native binaries with SHA-256 manifests. Check a downloaded artifact with `sha256sum -c SHA256SUMS` in its directory.
 

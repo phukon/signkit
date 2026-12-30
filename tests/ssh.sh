@@ -9,6 +9,7 @@ test -n "${SSH_AGENT_PID:-}"
 ssh-keygen -C demo -q -t ed25519 -N '' -f "$tmp/key"
 ssh-add "$tmp/key"
 git init -q "$tmp/repo"
+git -C "$tmp/repo" config user.email demo@example.invalid
 export REPO="$tmp/repo"
 bun -e '
 import {change,selectKey,saveProfile,loadProfile} from "./src/manage";

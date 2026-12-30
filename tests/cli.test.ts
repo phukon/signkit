@@ -59,6 +59,7 @@ const config = (value: string) => ({
   overrides: false,
 });
 const base = {
+  "user.email": config("a@example.invalid"),
   "user.signingkey": config(fp),
   "commit.gpgsign": config("true"),
 };

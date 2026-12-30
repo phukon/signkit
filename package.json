@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "bun src/index.ts",
+    "demo": "bun tests/demo.ts",
     "build": "bun build src/index.ts --compile --outfile signkit",
     "bench": "bun tests/bench.ts"
   }
