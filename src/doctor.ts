@@ -38,6 +38,8 @@ export function doctor(c: Config, keys: Key[] | undefined, now = Date.now()) {
     );
   else if (!/^(true|yes|on|[+-]?\d+)$/.test(signing))
     add("INVALID_SETTING", "Check commit.gpgSign.");
+  else if (!c["user.email"]?.value.trim())
+    add("EMAIL_UNSET", "Check your Git user.email configuration.", "info");
   if (c["user.signingkey"]?.overrides)
     add(
       "KEY_OVERRIDE",

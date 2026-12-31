@@ -2,7 +2,7 @@ import { configurationView, openPgpView } from "../src/views";
 import { openPgpSelector } from "../src/verify";
 import { test, expect } from "bun:test";
 import { fixture } from "./fixture";
-import { doctor } from "../src/doctor";
+import { doctor, type Finding } from "../src/doctor";
 import { parseGpg, sshFingerprint } from "../src/keys";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -94,6 +94,36 @@ test("SSH agent selection and unsupported paths", () => {
     doctor({ ...c, "user.signingkey": config("/private/path") }, [])[0].code,
   ).toBe("SSH_PATH_UNCHECKED");
 });
+
+const email = "dev@example.invalid";
+for (const [signing, value, inherited, expected] of [
+  ["true", undefined, false, true],
+  ["true", "", false, true],
+  ["true", "  \t", false, true],
+  ["true", email, false, false],
+  ["true", email, true, false],
+  ["false", undefined, false, false],
+  ["invalid", undefined, false, false],
+] as const) {
+  test(`Doctor email check with signing=${signing} and email=${inherited ? "inherited" : JSON.stringify(value)}`, () => {
+    const f = fixture();
+    try {
+      f.git("config", "commit.gpgSign", signing);
+      if (value !== undefined)
+        f.git("config", inherited ? "--global" : "--local", "user.email", value);
+      const result = f.cli("doctor", "--json");
+      expect(result.exitCode).toBe(signing === "invalid" ? 1 : 0);
+      const output = result.stdout.toString();
+      expect(output).not.toContain(email);
+      const { findings }: { findings: Finding[] } = JSON.parse(output);
+      expect(findings.map((f) => f.code)).toContain("IMPLICIT_KEY");
+      expect(findings.filter((f) => f.code === "EMAIL_UNSET").map((f) => f.severity))
+        .toEqual(expected ? ["info"] : []);
+    } finally {
+      f.cleanup();
+    }
+  });
+}
 
 test("Doctor follows Git for signed zero and nonzero values", () => {
   const f = fixture();
